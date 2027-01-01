@@ -1,0 +1,50 @@
+name: Unzip app into app/
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip three-chat-app.zip into app/
+        run: |
+          set -e
+          rm -rf /tmp/unzipped app
+          mkdir -p /tmp/unzipped app
+          unzip -q three-chat-app.zip -d /tmp/unzipped
+          echo "Zip contents:"
+          find /tmp/unzipped -maxdepth 3 | sort
+          PUBSPEC=$(find /tmp/unzipped -name pubspec.yaml -printf '%d %p\n' | sort -n | head -1 | cut -d' ' -f2-)
+          if [ -z "$PUBSPEC" ]; then echo "::error::pubspec.yaml not found in three-chat-app.zip"; exit 1; fi
+          SRC=$(dirname "$PUBSPEC")
+          echo "Flutter project root in zip: $SRC"
+          cp -a "$SRC"/. app/
+          rm -rf app/.git app/build app/.dart_tool
+          ls -la app
+
+      - name: Commit app/ and remove zip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f three-chat-app.zip
+          git add -A app three-chat-app.zip
+          git status --short
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Add Flutter app in app/ (unzipped from three-chat-app.zip)"
+            git push
+          fi
+
+      - name: Trigger Build APK workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run build-apk.yml --ref main
