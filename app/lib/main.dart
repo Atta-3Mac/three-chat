@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 const base = 'https://three-chat-production.up.railway.app';
-const token = String.fromEnvironment('THREE_CHAT_TOKEN');
+const token = 'bb03cb881f1aa280f1bed68316b4c4277cde4377ff769498';
 
 void main() => runApp(const App());
 
