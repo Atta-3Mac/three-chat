@@ -19,10 +19,10 @@ jobs:
         with:
           name: app-release-apk
           path: apk
-          run-id: 53205978341
+          run-id: 53217572647
           github-token: ${{ github.token }}
 
-      - name: Create GitHub Release v1.0.0 with APK
+      - name: Create GitHub Release v1.0.1 with APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -30,9 +30,9 @@ jobs:
           ls -lh apk
           cp apk/app-release.apk three-chat.apk
           ls -lh three-chat.apk
-          if gh release view v1.0.0 >/dev/null 2>&1; then
-            gh release upload v1.0.0 three-chat.apk --clobber
+          if gh release view v1.0.1 >/dev/null 2>&1; then
+            gh release upload v1.0.1 three-chat.apk --clobber
           else
-            gh release create v1.0.0 three-chat.apk --target main --title "شات التلاتة v1.0.0" --notes "أول إصدار من تطبيق شات التلاتة للأندرويد. حمّل ملف three-chat.apk وثبّته على هاتفك."
+            gh release create v1.0.1 three-chat.apk --target main --title "شات التلاتة v1.0.1" --notes "إصدار محدّث من تطبيق شات التلاتة. حمّل ملف three-chat.apk وثبّته على أندرويد."
           fi
-          gh release view v1.0.0
+          gh release view v1.0.1
