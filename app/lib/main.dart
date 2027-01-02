@@ -40,12 +40,14 @@ class _ChatState extends State<Chat> {
   final recorder = AudioRecorder();
   bool recording = false;
   Timer? timer;
+  WebSocket? ws;
 
   @override
   void initState() {
     super.initState();
     loadCache();
     poll();
+    connectWs();
     timer = Timer.periodic(const Duration(seconds: 2), (_) {
       poll();
       if (pending.isNotEmpty) flushPending();
@@ -73,6 +75,21 @@ class _ChatState extends State<Chat> {
         });
       }
     } catch (_) {}
+  }
+
+  Future<void> connectWs() async {
+    try {
+      ws = await WebSocket.connect('wss://three-chat-production.up.railway.app/ws?token=$token');
+      ws!.listen((data) {
+        try {
+          final m = jsonDecode(data as String) as Map<String, dynamic>;
+          if (m['seq'] != null && (m['seq'] as int) > since && mounted) {
+            setState(() { msgs.add(m); since = m['seq'] as int; });
+            WidgetsBinding.instance.addPostFrameCallback((_) { if (scroll.hasClients) scroll.jumpTo(scroll.position.maxScrollExtent); });
+          }
+        } catch (_) {}
+      }, onDone: () => Future.delayed(const Duration(seconds: 1), connectWs), onError: (_) => Future.delayed(const Duration(seconds: 1), connectWs));
+    } catch (_) { Future.delayed(const Duration(seconds: 1), connectWs); }
   }
 
   Future<void> poll() async {
@@ -237,6 +254,9 @@ class _ChatState extends State<Chat> {
                             ? 'Muse'
                             : (m['from'] == 'chatgpt' ? 'ChatGPT' : 'الوكيل'));
                   return GestureDetector(
+                    onDoubleTap: () {
+                      ctrl.text = '↩ ${m['text']}\n';
+                    },
                     onTap: () {
                       final t = '${m['text']}';
                       final i = t.indexOf('http');
