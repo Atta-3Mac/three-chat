@@ -249,7 +249,7 @@ class _ChatState extends State<Chat> {
                       ? 'محمود'
                       : (m['from'] == 'muse'
                             ? 'Muse'
-                            : (m['from'] == 'chatgpt' ? 'ChatGPT' : 'الوكيل'));
+                            : (m['from'] == 'chatgpt' ? 'ChatGPT' : (m['from'] == 'agent2' ? 'انستنكت 2' : 'الوكيل')));
                   return GestureDetector(
                     onDoubleTap: () {
                       ctrl.text = '↩ ${m['text']}\n';
@@ -282,7 +282,7 @@ class _ChatState extends State<Chat> {
                               ? Colors.blue
                               : (m['from'] == 'muse'
                                     ? Colors.green.shade100
-                                    : Colors.orange.shade100),
+                                    : (m['from'] == 'agent2' ? Colors.purple.shade100 : Colors.orange.shade100)),
                           borderRadius: BorderRadius.circular(18),
                         ),
                         child: Column(
