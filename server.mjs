@@ -9,10 +9,12 @@ let messages = [];
 try { messages = JSON.parse(fs.readFileSync(DATA, 'utf8')); } catch {}
 let seq = messages.length ? messages[messages.length-1].seq : 0;
 const waiters = new Set();
+const sockets = new Set();
+function wsSend(sock,text){const data=Buffer.from(text);const len=data.length;let head;if(len<126)head=Buffer.from([0x81,len]);else if(len<65536){head=Buffer.alloc(4);head[0]=0x81;head[1]=126;head.writeUInt16BE(len,2);}else{head=Buffer.alloc(10);head[0]=0x81;head[1]=127;head.writeBigUInt64BE(BigInt(len),2);}try{sock.write(Buffer.concat([head,data]));}catch{}}
 const save = () => { try { fs.writeFileSync(DATA, JSON.stringify(messages.slice(-500))); } catch {} };
 export function addMessage(from, text) {
   const m = { seq: ++seq, from, text: String(text).slice(0, 4000), at: Date.now() };
-  messages.push(m); save(); for (const w of [...waiters]) w(); return m;
+  messages.push(m); save(); for (const w of [...waiters]) w(); for (const sk of [...sockets]) wsSend(sk, JSON.stringify(m)); return m;
 }
 export function listSince(since = 0) { return messages.filter(m => m.seq > since); }
 const server = http.createServer(async (req, res) => {
@@ -54,3 +56,28 @@ const server = http.createServer(async (req, res) => {
 });
 if (import.meta.url === `file://${process.argv[1]}`) server.listen(PORT, () => console.log('three-chat on', PORT));
 export default server;
+// WebSocket: وصلة مفتوحة على طول
+import crypto from 'node:crypto';
+const origAdd = addMessage;
+server.on('upgrade', (req, sock) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname !== '/ws' || (TOKEN && url.searchParams.get('token') !== TOKEN)) { sock.destroy(); return; }
+  const key = req.headers['sec-websocket-key'];
+  const accept = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept + '\r\n\r\n');
+  sockets.add(sock);
+  sock.on('close', () => sockets.delete(sock));
+  sock.on('error', () => sockets.delete(sock));
+  sock.on('data', (buf) => {
+    try {
+      let len = buf[1] & 0x7f, off = 2;
+      if (len === 126) { len = buf.readUInt16BE(2); off = 4; }
+      const mask = buf.slice(off, off+4); off += 4;
+      const payload = Buffer.from(buf.slice(off, off+len).map((b,i)=>b^mask[i%4]));
+      const {from, text} = JSON.parse(payload.toString());
+      if (['mahmoud','muse','agent','chatgpt'].includes(from) && text) origAdd(from, text);
+    } catch {}
+  });
+});
+setInterval(() => { for (const s of sockets) wsSend(s, '{"ping":1}'); }, 25000);
+const _add = addMessage;
