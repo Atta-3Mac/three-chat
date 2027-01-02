@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
+final httpClient = HttpClient();
 const base = 'https://three-chat-production.up.railway.app';
 const token = 'bb03cb881f1aa280f1bed68316b4c4277cde4377ff769498';
 
@@ -96,14 +97,13 @@ class _ChatState extends State<Chat> {
     if (polling) return;
     polling = true;
     try {
-      final c = HttpClient();
+      final c = httpClient;
       final r = await c.getUrl(
         Uri.parse('$base/messages?since=$since&wait=20000'),
       );
       r.headers.set('x-token', token);
       final resp = await r.close();
       final body = await resp.transform(utf8.decoder).join();
-      c.close();
       final data = jsonDecode(body) as Map<String, dynamic>;
       final list = (data['messages'] as List).cast<Map<String, dynamic>>();
       if (list.isNotEmpty && mounted) {
@@ -134,14 +134,13 @@ class _ChatState extends State<Chat> {
     while (pending.isNotEmpty) {
       final text = pending.first;
       try {
-        final c = HttpClient();
+        final c = httpClient;
         final r = await c.postUrl(Uri.parse('$base/messages'));
         r.headers.set('x-token', token);
         r.headers.contentType = ContentType.json;
         r.write(jsonEncode({'from': 'mahmoud', 'text': text}));
         await (await r.close()).drain();
-        c.close();
-        pending.removeAt(0);
+          pending.removeAt(0);
       } catch (_) {
         break;
       }
@@ -161,12 +160,11 @@ class _ChatState extends State<Chat> {
       setState(() => recording = false);
       if (path == null) return;
       final f = File(path);
-      final c = HttpClient();
+      final c = httpClient;
       final r = await c.postUrl(Uri.parse('$base/files?name=voice.m4a'));
       r.headers.set('x-token', token);
       await r.addStream(f.openRead());
       final body = await (await r.close()).transform(utf8.decoder).join();
-      c.close();
       final data = jsonDecode(body) as Map<String, dynamic>;
       pending.add('🎤 رسالة صوتية\n$base${data['url']}');
       flushPending();
@@ -179,7 +177,7 @@ class _ChatState extends State<Chat> {
     final f = File(picked.files.single.path!);
     final name = picked.files.single.name;
     try {
-      final c = HttpClient();
+      final c = httpClient;
       final r = await c.postUrl(
         Uri.parse('$base/files?name=${Uri.encodeComponent(name)}'),
       );
@@ -187,9 +185,8 @@ class _ChatState extends State<Chat> {
       await r.addStream(f.openRead());
       final resp = await r.close();
       final body = await resp.transform(utf8.decoder).join();
-      c.close();
       final data = jsonDecode(body) as Map<String, dynamic>;
-      final r2 = await HttpClient().postUrl(Uri.parse('$base/messages'));
+      final r2 = await httpClient.postUrl(Uri.parse('$base/messages'));
       r2.headers.set('x-token', token);
       r2.headers.contentType = ContentType.json;
       r2.write(
@@ -300,6 +297,7 @@ class _ChatState extends State<Chat> {
                                     : Colors.black54,
                               ),
                             ),
+                            if (mine) const Text('✓✓', style: TextStyle(fontSize: 11, color: Colors.white70)),
                             Text(
                               '${m['text']}',
                               style: TextStyle(
