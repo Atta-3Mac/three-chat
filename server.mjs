@@ -30,7 +30,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/messages' && req.method === 'POST') {
     let body=''; for await (const c of req) body+=c;
     try { const {from, text} = JSON.parse(body);
-      if (!['mahmoud','muse','agent'].includes(from) || !text) return json(400,{ok:false,error:'bad message'});
+      if (!['mahmoud','muse','agent','chatgpt'].includes(from) || !text) return json(400,{ok:false,error:'bad message'});
       return json(200, {ok:true, message: addMessage(from, text)});
     } catch { return json(400,{ok:false,error:'bad json'}); }
   }
