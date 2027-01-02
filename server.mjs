@@ -1,6 +1,7 @@
 // شات التلاتة — مكان جانبي منفصل عن نواة 3Mac، يتحذف بضغطة واحدة.
 import http from 'node:http';
 import fs from 'node:fs';
+import path from 'node:path';
 const PORT = process.env.PORT || 8080;
 const DATA = process.env.DATA_FILE || './messages.json';
 const TOKEN = process.env.THREE_CHAT_TOKEN || '';
@@ -32,6 +33,22 @@ const server = http.createServer(async (req, res) => {
       if (!['mahmoud','muse','agent'].includes(from) || !text) return json(400,{ok:false,error:'bad message'});
       return json(200, {ok:true, message: addMessage(from, text)});
     } catch { return json(400,{ok:false,error:'bad json'}); }
+  }
+  if (url.pathname === '/files' && req.method === 'POST') {
+    const name = path.basename(url.searchParams.get('name') || 'file').replace(/[^\w.\-\u0600-\u06FF ]/g,'_');
+    const dir = path.join(path.dirname(DATA), 'files'); fs.mkdirSync(dir, {recursive:true});
+    const id = Date.now().toString(36) + '-' + name;
+    const out = fs.createWriteStream(path.join(dir, id));
+    for await (const c of req) out.write(c);
+    await new Promise(r => out.end(r));
+    return json(200, {ok:true, id, url: '/files/' + encodeURIComponent(id)});
+  }
+  if (url.pathname.startsWith('/files/') && req.method === 'GET') {
+    const id = path.basename(decodeURIComponent(url.pathname.slice(7)));
+    const file = path.join(path.dirname(DATA), 'files', id);
+    if (!fs.existsSync(file)) return json(404, {ok:false});
+    res.writeHead(200, {'content-type':'application/octet-stream','content-disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(id)});
+    return fs.createReadStream(file).pipe(res);
   }
   return json(404, {ok:false, error:'not found'});
 });
