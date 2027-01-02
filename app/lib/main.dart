@@ -56,7 +56,7 @@ class _ChatState extends State<Chat> {
       if (list.isNotEmpty && mounted) {
         setState(() {
           msgs.addAll(list);
-          since = msgs.last['id'] as int;
+          since = msgs.last['seq'] as int;
         });
       }
     } catch (_) {}
