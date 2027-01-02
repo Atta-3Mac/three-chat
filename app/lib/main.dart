@@ -108,7 +108,7 @@ class _ChatState extends State<Chat> {
       final list = (data['messages'] as List).cast<Map<String, dynamic>>();
       if (list.isNotEmpty && mounted) {
         setState(() {
-          msgs.addAll(list);
+          for (final m in list) { if (!msgs.any((x) => x['seq'] == m['seq'])) msgs.add(m); }
           since = msgs.last['seq'] as int;
         });
         cacheFile().then((f) => f.writeAsString(jsonEncode(msgs)));
