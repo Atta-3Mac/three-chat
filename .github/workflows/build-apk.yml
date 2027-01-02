@@ -6,7 +6,6 @@ on:
     branches: [main]
     paths:
       - "app/**"
-      - ".github/workflows/build-apk.yml"
 
 permissions:
   contents: write
@@ -35,24 +34,21 @@ jobs:
         working-directory: app
         run: flutter pub get
 
-      - name: Build release APK (arm64 only)
+      - name: Build release APK (arm64)
         working-directory: app
         run: flutter build apk --release --target-platform android-arm64
 
-      - name: Upload APK
+      - name: Rename APK
+        run: cp app/build/app/outputs/flutter-apk/app-release.apk three-chat-v1.0.3-arm64.apk
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-apk
-          path: app/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+          name: three-chat-v1.0.3-arm64
+          path: three-chat-v1.0.3-arm64.apk
 
-      - name: Publish release v1.0.2
+      - name: Publish GitHub Release v1.0.3
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/app/outputs/flutter-apk/app-release.apk three-chat-v1.0.2-arm64.apk
-          if gh release view v1.0.2 >/dev/null 2>&1; then
-            gh release upload v1.0.2 three-chat-v1.0.2-arm64.apk --clobber
-          else
-            gh release create v1.0.2 three-chat-v1.0.2-arm64.apk --title "three-chat v1.0.2" --notes "APK arm64 only: flutter build apk --release --target-platform android-arm64"
-          fi
+          gh release create v1.0.3 three-chat-v1.0.3-arm64.apk --title "Three Chat v1.0.3" --notes "Android arm64 release APK (three-chat-v1.0.3-arm64.apk)." || gh release upload v1.0.3 three-chat-v1.0.3-arm64.apk --clobber
