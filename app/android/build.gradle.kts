@@ -19,23 +19,6 @@ subprojects {
     project.evaluationDependsOn(":app")
 }
 
-subprojects {
-    afterEvaluate {
-        extensions.findByName("android")?.let { androidExt ->
-            try {
-                androidExt.javaClass.getMethod("setCompileSdkVersion", Int::class.javaPrimitiveType)
-                    .invoke(androidExt, 36)
-            } catch (e: Exception) {
-                try {
-                    androidExt.javaClass.getMethod("compileSdkVersion", Int::class.javaPrimitiveType)
-                        .invoke(androidExt, 36)
-                } catch (ignored: Exception) {
-                }
-            }
-        }
-    }
-}
-
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
